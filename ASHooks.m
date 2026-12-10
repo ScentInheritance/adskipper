@@ -1,4 +1,4 @@
-﻿//
+//
 //  ASHooks.m
 //  零依赖 hook 层：纯 Objective-C runtime（class_replaceMethod），
 //  不依赖 Substrate / ElleKit，越狱 deb 和免越狱 dylib 注入跑同一份二进制。
@@ -268,8 +268,19 @@ static void ASInstallHooks(void) {
                                                            queue:[NSOperationQueue mainQueue]
                                                       usingBlock:^(NSNotification *note) {
             ASStartWatchdog(6);
+            ASInstallSDKHooks();   // 回前台时补扫一次，覆盖按需 dlopen 的广告 SDK
         }];
     });
+
+    // 广告 SDK 通常不是启动那一刻就加载的（很多走动态 framework），
+    // 所以错开几个时间点反复扫，每次只处理新出现的类。
+    ASInstallSDKHooks();
+    for (int i = 1; i <= 6; i++) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(i * 0.8 * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+            ASInstallSDKHooks();
+        });
+    }
 
     ASLog(@"AdSkipper hooks installed");
 }

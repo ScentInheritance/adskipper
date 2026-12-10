@@ -53,6 +53,8 @@ void ASLog(NSString *fmt, ...) {
         _blockStoreJump    = YES;
         _aggressiveDismiss = NO;
         _verboseLog        = YES;
+        _enableSDKHook     = YES;
+        _sdkHookDryRun     = NO;
         _gyroThreshold     = 0.22;
         _firstDelay        = 0.7;
         _scanRounds        = 4;
@@ -108,6 +110,8 @@ void ASLog(NSString *fmt, ...) {
     self.blockStoreJump    = d[@"BlockStoreJump"]    ? [d[@"BlockStoreJump"] boolValue]    : self.blockStoreJump;
     self.aggressiveDismiss = d[@"AggressiveDismiss"] ? [d[@"AggressiveDismiss"] boolValue] : self.aggressiveDismiss;
     self.verboseLog        = d[@"VerboseLog"]        ? [d[@"VerboseLog"] boolValue]        : self.verboseLog;
+    self.enableSDKHook     = d[@"EnableSDKHook"]     ? [d[@"EnableSDKHook"] boolValue]     : self.enableSDKHook;
+    self.sdkHookDryRun     = d[@"SDKHookDryRun"]     ? [d[@"SDKHookDryRun"] boolValue]     : self.sdkHookDryRun;
 
     if (d[@"GyroThreshold"]) self.gyroThreshold = [d[@"GyroThreshold"] doubleValue];
     if (d[@"FirstDelay"])    self.firstDelay    = [d[@"FirstDelay"] doubleValue];

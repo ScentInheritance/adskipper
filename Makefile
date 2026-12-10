@@ -12,7 +12,7 @@ include $(THEOS)/makefiles/common.mk
 # 那样产出物在免越狱环境里会因为找不到 substrate 而启动即崩。
 # 本项目 hook 全部走 Objective-C runtime，不需要 substrate。
 LIBRARY_NAME = AdSkipper
-AdSkipper_FILES = ASHooks.m ASCore.m
+AdSkipper_FILES = ASHooks.m ASCore.m ASAdSDK.m
 AdSkipper_CFLAGS = -fobjc-arc
 AdSkipper_FRAMEWORKS = UIKit Foundation CoreMotion QuartzCore CoreGraphics StoreKit
 AdSkipper_INSTALL_PATH = /Library/MobileSubstrate/DynamicLibraries
