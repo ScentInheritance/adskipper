@@ -16,70 +16,53 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build inside Theos container
+      - name: Install Theos
         run: |
           set -euxo pipefail
-          IMG=""
-          for cand in ghcr.io/theos/theos:latest theos/theos:latest ghcr.io/theos/theos:main; do
-            echo "== trying $cand"
-            if docker pull "$cand" >/dev/null 2>&1; then IMG="$cand"; break; fi
-          done
-          [ -n "$IMG" ] || { echo "no theos image available"; exit 1; }
-          echo "IMG=$IMG"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libssl-dev libcurl4-openssl-dev libtinfo5 fakeroot make git curl xz-utils zip unzip
+          export THEOS="$RUNNER_TEMP/theos"
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
+          mkdir -p "$THEOS/sdks"
+          curl -fsSL https://github.com/theos/sdks/archive/master.tar.gz -o /tmp/sdks.tgz
+          tar xzf /tmp/sdks.tgz -C /tmp
+          cp -a /tmp/sdks-master/. "$THEOS/sdks/"
+          ls "$THEOS/sdks" | head -20
+          ls "$THEOS/toolchain" || true
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          echo "PATH=$THEOS/bin:$PATH" >> "$GITHUB_ENV"
 
-          cat > .ci-inner.sh <<'EOF'
+      - name: Build dylib
+        run: |
           set -euxo pipefail
-          export THEOS="${THEOS:-/opt/theos}"
-          echo "THEOS=$THEOS"
-          ls "$THEOS" || true
-
-          if ! ls "$THEOS"/sdks/iPhoneOS*.sdk >/dev/null 2>&1; then
-            mkdir -p "$THEOS/sdks"
-            curl -fsSL https://github.com/theos/sdks/archive/master.tar.gz -o /tmp/sdks.tgz
-            tar xzf /tmp/sdks.tgz -C /tmp
-            cp -a /tmp/sdks-master/. "$THEOS/sdks/"
-          fi
-          ls "$THEOS"/sdks | head -20
-
           make clean || true
-          make -j4 V=1
+          make -j4 V=1 2>&1 | tail -60
+          find . -name '*.dylib' | sort
 
+      - name: Build tester app
+        run: |
+          set -euxo pipefail
           cd tester
           make clean || true
-          make -j4 V=1
-          cd ..
-
-          echo "---- artifacts ----"
-          find /work -name '*.dylib' | sort
-          find /work -type d -name 'AdSkipperTester.app' | sort
-          EOF
-
-          docker run --rm -v "$PWD":/work -w /work --user 0:0 "$IMG" \
-            bash -lc 'bash /work/.ci-inner.sh' 2>&1 | tee /tmp/build.log || true
-
-          sudo chown -R "$(id -u):$(id -g)" . || true
-          rm -f .ci-inner.sh
+          make -j4 V=1 2>&1 | tail -60
+          find . -type d -name '*.app' | sort
 
       - name: Stage artifacts
         run: |
           set -euxo pipefail
           mkdir -p out
           DYLIB=$(find . -name 'AdSkipper.dylib' | head -1)
-          echo "dylib=$DYLIB"
-          [ -n "$DYLIB" ] || { echo "no dylib produced"; tail -200 /tmp/build.log || true; exit 1; }
+          [ -n "$DYLIB" ] || { echo "no dylib"; exit 1; }
           cp "$DYLIB" out/AdSkipper.dylib
-
           APP=$(find . -type d -name 'AdSkipperTester.app' | head -1)
-          echo "app=$APP"
           if [ -n "$APP" ]; then
-            rm -rf pkg/Payload
-            mkdir -p pkg/Payload
+            rm -rf pkg/Payload && mkdir -p pkg/Payload
             cp -a "$APP" pkg/Payload/
             find pkg/Payload -type d -name '_CodeSignature' -exec rm -rf {} + || true
             rm -f pkg/Payload/*.app/embedded.mobileprovision || true
@@ -94,7 +77,3 @@ jobs:
           name: AdSkipper-artifacts
           path: out/
           if-no-files-found: warn
-
-      - name: Build log on failure
-        if: failure()
-        run: tail -300 /tmp/build.log || true
