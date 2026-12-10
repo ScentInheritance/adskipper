@@ -26,23 +26,33 @@ jobs:
         run: |
           set -euxo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libssl-dev libcurl4-openssl-dev libtinfo5 fakeroot make git curl xz-utils zip unzip
+          sudo apt-get install -y -qq build-essential fakeroot rsync curl perl zip unzip git libxml2 libtinfo6 xz-utils awscli
+
           export THEOS="$RUNNER_TEMP/theos"
           git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
+
+          # 交叉编译工具链（官方 Linux 安装脚本用的就是这一份）
+          mkdir -p "$THEOS/toolchain"
+          curl -sL https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-x86_64.tar.xz \
+            | tar -xJf - -C "$THEOS/toolchain/"
+          test -x "$THEOS/toolchain/linux/iphone/bin/clang"
+          ls "$THEOS/toolchain/linux/iphone/bin" | head -30
+
+          # iOS SDK
           mkdir -p "$THEOS/sdks"
           curl -fsSL https://github.com/theos/sdks/archive/master.tar.gz -o /tmp/sdks.tgz
           tar xzf /tmp/sdks.tgz -C /tmp
           cp -a /tmp/sdks-master/. "$THEOS/sdks/"
-          ls "$THEOS/sdks" | head -20
-          ls "$THEOS/toolchain" || true
+          ls "$THEOS/sdks" | head -10
+
           echo "THEOS=$THEOS" >> "$GITHUB_ENV"
-          echo "PATH=$THEOS/bin:$PATH" >> "$GITHUB_ENV"
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
 
       - name: Build dylib
         run: |
           set -euxo pipefail
           make clean || true
-          make -j4 V=1 2>&1 | tail -60
+          make -j4 2>&1 | tail -40
           find . -name '*.dylib' | sort
 
       - name: Build tester app
@@ -50,7 +60,7 @@ jobs:
           set -euxo pipefail
           cd tester
           make clean || true
-          make -j4 V=1 2>&1 | tail -60
+          make -j4 2>&1 | tail -40
           find . -type d -name '*.app' | sort
 
       - name: Stage artifacts
