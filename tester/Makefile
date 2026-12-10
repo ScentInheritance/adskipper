@@ -10,7 +10,7 @@ AdSkipperTester_FILES = main.m \
                         ASSplashViewController.m \
                         ASHomeViewController.m
 AdSkipperTester_FRAMEWORKS = UIKit Foundation CoreMotion QuartzCore
-AdSkipperTester_CFLAGS = -fobjc-arc -Wall
+AdSkipperTester_CFLAGS = -fobjc-arc -Wall -Wno-error
 AdSkipperTester_CODESIGN_FLAGS = -Sentitlements.plist
 
 include $(THEOS_MAKE_PATH)/application.mk
