@@ -70,14 +70,23 @@ jobs:
           DYLIB=$(find . -name 'AdSkipper.dylib' | head -1)
           [ -n "$DYLIB" ] || { echo "no dylib"; exit 1; }
           cp "$DYLIB" out/AdSkipper.dylib
-          APP=$(find . -type d -name 'AdSkipperTester.app' | head -1)
-          if [ -n "$APP" ]; then
-            rm -rf pkg/Payload && mkdir -p pkg/Payload
-            cp -a "$APP" pkg/Payload/
-            find pkg/Payload -type d -name '_CodeSignature' -exec rm -rf {} + || true
-            rm -f pkg/Payload/*.app/embedded.mobileprovision || true
-            (cd pkg && zip -qry ../out/AdSkipperTester-raw.ipa Payload)
+
+          echo "---- all .app dirs ----"
+          for d in $(find . -type d -name 'AdSkipperTester.app'); do echo "== $d"; ls -la "$d" || true; done
+
+          STAGE=$(find . -type d -path '*/.theos/_/Applications/AdSkipperTester.app' | head -1)
+          [ -n "$STAGE" ] || STAGE=$(find . -type d -name 'AdSkipperTester.app' | head -1)
+          echo "STAGE=$STAGE"
+          if [ ! -f "$STAGE/Info.plist" ]; then
+            cp tester/AdSkipperTester-Info.plist "$STAGE/Info.plist"
+            echo "injected Info.plist from source"
           fi
+
+          rm -rf pkg/Payload && mkdir -p pkg/Payload
+          cp -a "$STAGE" pkg/Payload/
+          find pkg/Payload -type d -name '_CodeSignature' -exec rm -rf {} + || true
+          rm -f pkg/Payload/*.app/embedded.mobileprovision || true
+          (cd pkg && zip -qry ../out/AdSkipperTester-raw.ipa Payload)
           ls -la out
 
       - name: Upload
