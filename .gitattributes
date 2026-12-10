@@ -1,0 +1,10 @@
+# 统一用 LF 落库，避免 Windows 上的 CRLF 破坏 macOS/Linux 下的 shell 与 make
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.cer binary
+*.der binary
+*.zip binary
+*.ipa binary
+*.dylib binary
