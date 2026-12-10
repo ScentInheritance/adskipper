@@ -22,32 +22,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Pick a Theos image
-        id: img
+      - name: Build inside Theos container
         run: |
-          set +e
+          set -euxo pipefail
+          IMG=""
           for cand in ghcr.io/theos/theos:latest theos/theos:latest ghcr.io/theos/theos:main; do
             echo "== trying $cand"
-            if docker pull "$cand" >/dev/null 2>&1; then
-              echo "picked=$cand" >> "$GITHUB_OUTPUT"
-              echo "OK: $cand"
-              exit 0
-            fi
+            if docker pull "$cand" >/dev/null 2>&1; then IMG="$cand"; break; fi
           done
-          echo "no theos image available"
-          exit 1
+          [ -n "$IMG" ] || { echo "no theos image available"; exit 1; }
+          echo "IMG=$IMG"
 
-      - name: Build inside container
-        run: |
+          cat > .ci-inner.sh <<'EOF'
           set -euxo pipefail
-          IMG="${{ steps.img.outputs.picked }}"
-          cat > /tmp/inner.sh <<'EOF'
-          set -euxo pipefail
-          echo "THEOS=${THEOS:-/opt/theos}"
           export THEOS="${THEOS:-/opt/theos}"
-          ls "$THEOS"
+          echo "THEOS=$THEOS"
+          ls "$THEOS" || true
 
-          # 补 SDK（镜像若未带全）
           if ! ls "$THEOS"/sdks/iPhoneOS*.sdk >/dev/null 2>&1; then
             mkdir -p "$THEOS/sdks"
             curl -fsSL https://github.com/theos/sdks/archive/master.tar.gz -o /tmp/sdks.tgz
@@ -56,33 +47,30 @@ jobs:
           fi
           ls "$THEOS"/sdks | head -20
 
-          # ---- 主 tweak dylib ----
           make clean || true
           make -j4 V=1
 
-          # ---- 测试 App ----
           cd tester
           make clean || true
           make -j4 V=1
           cd ..
 
-          echo "---- artifacts on disk ----"
-          find . -name '*.dylib' -o -name 'AdSkipperTester.app' -type d | sort
+          echo "---- artifacts ----"
+          find /work -name '*.dylib' | sort
+          find /work -type d -name 'AdSkipperTester.app' | sort
           EOF
 
-          docker run --rm \
-            -v "$PWD":/work \
-            -w /work \
-            --user 0:0 \
-            "$IMG" bash -lc 'bash /tmp/inner.sh' 2>&1 | tee /tmp/build.log || true
+          docker run --rm -v "$PWD":/work -w /work --user 0:0 "$IMG" \
+            bash -lc 'bash /work/.ci-inner.sh' 2>&1 | tee /tmp/build.log || true
 
-          echo "exit-of-docker=$?"
+          sudo chown -R "$(id -u):$(id -g)" . || true
+          rm -f .ci-inner.sh
 
       - name: Stage artifacts
         run: |
           set -euxo pipefail
           mkdir -p out
-          DYLIB=$(find . -name 'AdSkipper.dylib' -path '*.theos*' | head -1)
+          DYLIB=$(find . -name 'AdSkipper.dylib' | head -1)
           echo "dylib=$DYLIB"
           [ -n "$DYLIB" ] || { echo "no dylib produced"; tail -200 /tmp/build.log || true; exit 1; }
           cp "$DYLIB" out/AdSkipper.dylib
@@ -93,9 +81,9 @@ jobs:
             rm -rf pkg/Payload
             mkdir -p pkg/Payload
             cp -a "$APP" pkg/Payload/
-            find pkg/Payload -name '_CodeSignature' -type d -exec rm -rf {} + || true
+            find pkg/Payload -type d -name '_CodeSignature' -exec rm -rf {} + || true
             rm -f pkg/Payload/*.app/embedded.mobileprovision || true
-            (cd pkg && zip -qry "$OLDPWD/out/AdSkipperTester-raw.ipa" Payload)
+            (cd pkg && zip -qry ../out/AdSkipperTester-raw.ipa Payload)
           fi
           ls -la out
 
