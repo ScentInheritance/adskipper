@@ -1,0 +1,105 @@
+name: Build Self-Signable IPA
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  THEOS: ${{ github.workspace }}/theos
+
+jobs:
+  ipa:
+    name: Build AdSkipperTester.ipa
+    runs-on: macos-14
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Theos deps
+        run: |
+          brew install ldid xz || true
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
+
+      - name: Clone Theos
+        run: |
+          git clone --quiet --recursive --depth 1 https://github.com/theos/theos.git "$THEOS" || \
+          git clone --quiet --recursive https://github.com/theos/theos.git "$THEOS"
+
+      - name: Install iOS SDKs
+        run: |
+          mkdir -p "$THEOS/sdks"
+          cd /tmp
+          curl -sL -o sdks.tar.gz https://github.com/theos/sdks/archive/master.tar.gz
+          tar xzf sdks.tar.gz
+          mv sdks-master/*.sdk "$THEOS/sdks/" || true
+          ls "$THEOS/sdks"
+
+      - name: Verify toolchain
+        run: |
+          echo "THEOS=$THEOS"
+          ls "$THEOS/makefiles/instance" | head
+          xcrun --sdk iphoneos --show-sdk-version
+          ldid -v || true
+
+      - name: Build AdSkipper.dylib
+        run: |
+          make -C . FINALPACKAGE=1 2>&1 | tail -40
+          DYLIB=$(find .theos -name 'AdSkipper.dylib' -type f | head -n1)
+          test -n "$DYLIB"
+          echo "DYLIB=$DYLIB" >> "$GITHUB_ENV"
+          file "$DYLIB"
+          lipo -info "$DYLIB" || true
+
+      - name: Build AdSkipperTester.app
+        run: |
+          make -C tester FINALPACKAGE=1 2>&1 | tail -40
+          APP=$(find tester/.theos -maxdepth 4 -name 'AdSkipperTester.app' -type d | head -n1)
+          test -n "$APP"
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          ls -l "$APP"
+
+      - name: Assemble + inject IPA
+        run: |
+          set -euo pipefail
+          mkdir -p dist build/ipa-stage/Payload
+          rm -rf build/ipa-stage/Payload/*
+          cp -R "$APP" build/ipa-stage/Payload/
+          rm -rf build/ipa-stage/Payload/AdSkipperTester.app/_CodeSignature
+          ( cd build/ipa-stage && zip -qry "$OLDPWD/dist/_raw.ipa" Payload )
+
+          python3 tools/inject_ipa.py \
+            --ipa dist/_raw.ipa \
+            --dylib "$DYLIB" \
+            --config AdSkipperConfig.plist \
+            --out dist/AdSkipperTester.ipa \
+            --strip-codesig
+
+          cp "$DYLIB" dist/AdSkipper.dylib
+          rm -f dist/_raw.ipa
+          ls -lh dist
+
+      - name: Self-check produced IPA
+        run: |
+          python3 tools/inject_ipa.py --ipa dist/AdSkipperTester.ipa --list
+
+      - name: Run injector unit tests
+        run: |
+          python3 tools/test_macho.py
+          python3 tools/test_ipa.py
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: AdSkipperTester-ipa
+          path: |
+            dist/AdSkipperTester.ipa
+            dist/AdSkipper.dylib
+          retention-days: 30

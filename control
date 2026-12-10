@@ -1,0 +1,11 @@
+Package: com.yg.adskipper
+Name: AdSkipper
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: 开屏广告自动跳过 + 摇一摇(陀螺仪)广告屏蔽 + App Store 跳转拦截。零 Substrate 依赖，纯 Objective-C runtime hook。
+Maintainer: YG
+Author: YG
+Section: Tweaks
+Depends: firmware (>= 14.0)
+Tag: purpose::extension
+Installed-Size: 220

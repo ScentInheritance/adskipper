@@ -1,0 +1,8 @@
+{
+	entry = {
+		bundle = "AdSkipperPrefs";
+		cell = PSLinkCell;
+		detail = "ASRootListController";
+		label = "AdSkipper";
+	};
+}

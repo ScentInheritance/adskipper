@@ -1,0 +1,24 @@
+{
+    Filter = {
+        /* 只注入下面这些 App。想全局生效：把 Bundles 整个删掉，
+           改成 Executables = ( "*" ) 会有性能/稳定性代价，不建议。*/
+        Bundles = (
+            "com.ss.iphone.ugc.Aweme",      /* 抖音 */
+            "com.taobao.iphone",            /* 淘宝 */
+            "com.tmall.wireless",           /* 天猫 */
+            "com.jingdong.app.mall",        /* 京东 */
+            "com.xingin.discover",          /* 小红书 */
+            "com.zhihu.ios",                /* 知乎 */
+            "com.netease.cloudmusic",       /* 网易云音乐 */
+            "com.tencent.QQMusic",          /* QQ音乐 */
+            "com.sina.weibo",               /* 微博 */
+            "com.autonavi.amap",            /* 高德地图 */
+            "com.baidu.BaiduMap",           /* 百度地图 */
+            "com.dianping.dpscope",         /* 大众点评 */
+            "com.tencent.mtt",              /* QQ浏览器 */
+            "com.alipay.iphoneclient",      /* 支付宝（开屏卡片）*/
+            "com.ubercab.UberClient",       /* Uber */
+            "com.booking.BookingApp"        /* Booking */
+        );
+    };
+}

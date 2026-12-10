@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>开屏广告</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>自动跳过开屏广告</string>
+			<key>key</key><string>EnableAdSkip</string>
+			<key>default</key><true/>
+			<key>defaults</key><string>com.yg.adskipper</string>
+			<key>PostNotification</key><string>com.yg.adskipper/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>找不到按钮时直接关闭广告页</string>
+			<key>key</key><string>AggressiveDismiss</string>
+			<key>default</key><false/>
+			<key>defaults</key><string>com.yg.adskipper</string>
+			<key>PostNotification</key><string>com.yg.adskipper/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>摇一摇广告（陀螺仪）</string>
+			<key>footerText</key><string>在传感器回调层过滤掉「摇动」采样，广告 SDK 永远等不到触发条件。开启「谎报无传感器」会让 App 自身的摇一摇功能也失效。</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>屏蔽摇一摇广告</string>
+			<key>key</key><string>EnableGyroShield</string>
+			<key>default</key><true/>
+			<key>defaults</key><string>com.yg.adskipper</string>
+			<key>PostNotification</key><string>com.yg.adskipper/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>对 SDK 谎报「无传感器」</string>
+			<key>key</key><string>HardBlockSensors</string>
+			<key>default</key><false/>
+			<key>defaults</key><string>com.yg.adskipper</string>
+			<key>PostNotification</key><string>com.yg.adskipper/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>跳转拦截</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>拦截 App Store 跳转</string>
+			<key>key</key><string>BlockStoreJump</string>
+			<key>default</key><true/>
+			<key>defaults</key><string>com.yg.adskipper</string>
+			<key>PostNotification</key><string>com.yg.adskipper/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>调试</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>输出日志 (Console.app 查看)</string>
+			<key>key</key><string>VerboseLog</string>
+			<key>default</key><true/>
+			<key>defaults</key><string>com.yg.adskipper</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>恢复默认设置</string>
+			<key>action</key><string>resetDefaults</string>
+			<key>isDestructive</key><true/>
+		</dict>
+
+	</array>
+</dict>
+</plist>

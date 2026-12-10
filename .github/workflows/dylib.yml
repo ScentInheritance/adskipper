@@ -1,0 +1,69 @@
+name: dylib
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Theos + iOS SDK
+        run: |
+          set -e
+          brew install ldid xz make >/dev/null 2>&1 || true
+          export THEOS="$RUNNER_TEMP/theos"
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
+          mkdir -p "$THEOS/sdks"
+          curl -fsSL https://github.com/theos/sdks/archive/master.tar.gz \
+            | tar -xz -C "$THEOS/sdks" --strip-components=1
+          ls "$THEOS/sdks"
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
+
+      - name: Build AdSkipper.dylib
+        run: |
+          set -e
+          make -j4
+          mkdir -p out
+          for a in arm64 arm64e; do
+            if [ -f ".theos/obj/$a/AdSkipper.dylib" ]; then
+              cp -v ".theos/obj/$a/AdSkipper.dylib" "out/AdSkipper-$a.dylib"
+            fi
+          done
+          find .theos -name 'AdSkipper.dylib' -print
+
+      - name: Build tester app (unsigned .app)
+        run: |
+          set -e
+          cd tester
+          make -j4
+          cd ..
+          find .theos -name 'AdSkipperTester.app' -maxdepth 6 -print
+
+      - name: Package tester IPA (unsigned, to be signed by SideStore)
+        run: |
+          set -e
+          APP=$(find .theos -name 'AdSkipperTester.app' -type d | head -n1)
+          echo "APP=$APP"
+          rm -rf pkg && mkdir -p pkg/Payload
+          cp -R "$APP" pkg/Payload/
+          # 让 SideStore 能覆盖签名：去掉旧的 _CodeSignature
+          rm -rf "pkg/Payload/$(basename "$APP")/_CodeSignature"
+          cd pkg && zip -qry ../out/AdSkipperTester-raw.ipa Payload && cd ..
+
+      - name: Show artifacts
+        run: ls -lh out/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AdSkipper-artifacts
+          path: out/*
+          if-no-files-found: error

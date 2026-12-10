@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnableAdSkip</key>
+	<true/>
+	<key>EnableGyroShield</key>
+	<true/>
+	<key>HardBlockSensors</key>
+	<false/>
+	<key>BlockStoreJump</key>
+	<true/>
+	<key>AggressiveDismiss</key>
+	<false/>
+	<key>VerboseLog</key>
+	<true/>
+	<key>GyroThreshold</key>
+	<real>0.22</real>
+	<key>FirstDelay</key>
+	<real>0.7</real>
+	<key>ScanRounds</key>
+	<integer>4</integer>
+	<key>ScanInterval</key>
+	<real>0.45</real>
+	<key>ScanThrottle</key>
+	<real>0.5</real>
+</dict>
+</plist>

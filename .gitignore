@@ -1,0 +1,14 @@
+# 构建产物
+.theos/
+packages/
+out/
+dist/
+pkg/
+*.dylib
+*.ipa
+*.deb
+*.zip
+
+# 临时
+__pycache__/
+*.pyc
